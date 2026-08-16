@@ -1,0 +1,101 @@
+-- 1. List all books available for purchase
+SELECT TITLE, ISBN, TYPE, PRICE_B, QUANTITY
+FROM BOOK WHERE PRICE_B IS NOT NULL AND QUANTITY > 0;
+
+-- 2. List all books available for rent
+SELECT TITLE, ISBN, TYPE, PRICE_R, QUANTITY
+FROM BOOK WHERE PRICE_R IS NOT NULL AND QUANTITY > 0;
+
+-- 3. Get recommended books for a specific course
+SELECT b.TITLE, b.ISBN, b.PRICE_B, b.PRICE_R
+FROM RECOMMEND r JOIN BOOK b ON r.ISBN = b.ISBN
+WHERE r.COURSE_ID = 1 AND r.UNIVERSITY_ID = 1;
+
+-- 4. View a student's active cart with total bill
+SELECT b.TITLE, cc.PURCH_OPTION,
+  CASE WHEN cc.PURCH_OPTION='Buy' THEN b.PRICE_B
+       ELSE b.PRICE_R END AS PRICE
+FROM CART_CONTAINS cc
+JOIN BOOK b ON cc.ISBN = b.ISBN
+JOIN CARTS c ON cc.CART_ID = c.CART_ID
+WHERE c.STUDENT_ID = 1 AND c.STATUS1 = 'Active';
+
+-- 5. View all orders by a student
+SELECT o.ORDER_ID, o.DATE_CREATED, o.SHIPPING_TYPE,
+       o.ORDER_STATUS, o.DATE_FULFILLED
+FROM ORDERS o JOIN CARTS c ON o.CART_ID = c.CART_ID
+WHERE c.STUDENT_ID = 1;
+
+-- 6. Count tickets grouped by status
+SELECT TICKET_STATUS, COUNT(*) AS total
+FROM TICKET GROUP BY TICKET_STATUS;
+
+-- 7. Find tickets assigned to a specific administrator
+SELECT t.TICKET_ID, t.TITLE, t.TYPE, t.TICKET_STATUS,
+       t.DATE_OF_CREATION
+FROM TICKET t
+JOIN TICKET_FLOW tf ON t.TICKET_ID = tf.TICKET_ID
+WHERE tf.ASSIGNED_TO_ID = 2
+AND t.TICKET_STATUS IN ('assigned','in-process');
+
+-- 8. Average rating per book
+SELECT b.TITLE, ROUND(AVG(rr.RATING),2) AS avg_rating,
+       COUNT(*) AS total_reviews
+FROM BOOK b JOIN REVIEW_RATING rr ON b.ISBN = rr.ISBN
+GROUP BY b.ISBN, b.TITLE
+ORDER BY avg_rating DESC;
+
+-- 9. All pending cancellation requests with student name
+SELECT cr.REQUEST_ID, s.NAME, o.ORDER_ID,
+       cr.ORIGINAL_STATUS, cr.REQUEST_DATE
+FROM CANCELLATION_REQUEST cr
+JOIN ORDERS o ON cr.ORDER_ID = o.ORDER_ID
+JOIN CARTS c ON o.CART_ID = c.CART_ID
+JOIN STUDENTS s ON c.STUDENT_ID = s.STUDENT_ID
+WHERE cr.REQUEST_STATUS = 'pending';
+
+-- 10. All courses and recommended books for university 1
+SELECT c.COURSE_NAME, c.SEMESTER, b.TITLE, b.ISBN
+FROM RECOMMEND r
+JOIN COURSE c ON r.COURSE_ID=c.COURSE_ID
+  AND r.UNIVERSITY_ID=c.UNIVERSITY_ID
+JOIN BOOK b ON r.ISBN = b.ISBN
+WHERE r.UNIVERSITY_ID = 1
+ORDER BY c.COURSE_NAME;
+
+-- 11. Books never ordered
+SELECT TITLE, ISBN FROM BOOK
+WHERE ISBN NOT IN (
+  SELECT DISTINCT cc.ISBN FROM CART_CONTAINS cc
+  JOIN CARTS c ON cc.CART_ID = c.CART_ID
+  JOIN ORDERS o ON c.CART_ID = o.CART_ID
+);
+
+-- 12. Students who never placed an order
+SELECT NAME, EMAIL FROM STUDENTS
+WHERE STUDENT_ID NOT IN (
+  SELECT DISTINCT c.STUDENT_ID FROM CARTS c
+  JOIN ORDERS o ON c.CART_ID = o.CART_ID
+);
+
+-- 13. Total revenue from shipped buy orders
+SELECT SUM(b.PRICE_B) AS buy_revenue
+FROM ORDERS o
+JOIN CARTS c ON o.CART_ID = c.CART_ID
+JOIN CART_CONTAINS cc ON c.CART_ID = cc.CART_ID
+JOIN BOOK b ON cc.ISBN = b.ISBN
+WHERE cc.PURCH_OPTION = 'Buy'
+AND o.ORDER_STATUS = 'shipped';
+
+-- 14. Find all tickets a student raised and their current status
+SELECT TICKET_ID, TYPE, TITLE, TICKET_STATUS,
+       SOLUTION_DESCRIPTION, COMPLETION_DATE
+FROM TICKET
+WHERE USER_ID = 1 AND CREATER = 'Student'
+ORDER BY DATE_OF_CREATION DESC;
+
+-- 15. List all employees with their designation
+SELECT EMPLOYEE_ID, FIRST_NAME, LAST_NAME,
+       DESIGNATION, EMAIL
+FROM EMPLOYEE
+ORDER BY DESIGNATION, EMPLOYEE_ID;
